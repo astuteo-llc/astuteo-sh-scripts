@@ -1,0 +1,7 @@
+=== Tailwind Helper Log - Mon Aug 11 21:30:14 CDT 2025 ===
+Script: test-script
+Version: 2.0.0
+Project root: /Volumes/Projects/astuteo-llc/astuteo-sh-scripts/tailwind/lib
+Log level: INFO
+
+[2025-08-11 21:30:14] [INFO] Initializing Tailwind Helper v2.0.0
