@@ -18,7 +18,7 @@ matches_pattern() {
     
     # Convert glob pattern to regex for more reliable matching
     local regex_pattern
-    regex_pattern=$(echo "$pattern" | sed 's/\./\\./g; s/\*/[^/]*/g; s/\*\*/.**/g; s/\?\?/.*/g; s/?/./g')
+    regex_pattern=$(echo "$pattern" | sed 's/\./\\./g; s/\*/[^\/]*/g; s/\*\*/.**/g; s/\?\?/.*/g; s/?/./g')
     
     # Handle ** for recursive directory matching
     regex_pattern=$(echo "$regex_pattern" | sed 's/\*\*\//.*\//g; s/\*\*/.*/g')

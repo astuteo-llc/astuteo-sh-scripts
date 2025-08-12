@@ -70,8 +70,8 @@ simulate_replacement() {
             changes_made=true
             ((replacement_count++))
             
-            # Store change information
-            local change_info="$file:$line_number:$original_line:$modified_line"
+            # Store change information (using tab as delimiter to avoid conflicts)
+            local change_info="$file	$line_number	$original_line	$modified_line"
             DRY_RUN_CHANGES+=("$change_info")
             
             log_debug "Line $line_number would change: '$original_line' -> '$modified_line'"
@@ -106,15 +106,26 @@ display_change_diff() {
 display_file_changes() {
     local file="$1"
     local file_has_changes=false
+    local change_count=0
+    
+    # Count changes for this file first
+    for change in "${DRY_RUN_CHANGES[@]}"; do
+        IFS=$'\t' read -r change_file _ _ _ <<< "$change"
+        if [[ "$change_file" = "$file" ]]; then
+            ((change_count++))
+        fi
+    done
     
     # Find all changes for this file
     for change in "${DRY_RUN_CHANGES[@]}"; do
-        IFS=':' read -r change_file change_line change_old change_new <<< "$change"
+        IFS=$'\t' read -r change_file change_line change_old change_new <<< "$change"
         
         if [[ "$change_file" = "$file" ]]; then
             if [[ "$file_has_changes" = false ]]; then
                 echo ""
-                echo "DRY RUN: Would modify $file"
+                echo "┌─────────────────────────────────────────────────────────────"
+                echo "│ DRY RUN: Would modify $file ($change_count changes)"
+                echo "└─────────────────────────────────────────────────────────────"
                 file_has_changes=true
             fi
             
@@ -130,55 +141,44 @@ generate_dry_run_summary() {
     local total_replacements=$DRY_RUN_STATS_TOTAL_REPLACEMENTS
     
     echo ""
-    echo "========================================"
-    echo "DRY RUN SUMMARY"
-    echo "========================================"
-    echo "Files scanned: $files_scanned"
-    echo "Files that would be modified: $files_would_change"
-    echo "Total replacements: $total_replacements"
+    echo "╔════════════════════════════════════════════════════════════════════════════════════════╗"
+    echo "║                                    DRY RUN SUMMARY                                     ║"
+    echo "╠════════════════════════════════════════════════════════════════════════════════════════╣"
+    echo "║ Files scanned: $(printf "%3d" $files_scanned)                                                                      ║"
+    echo "║ Files that would be modified: $(printf "%3d" $files_would_change)                                                 ║"
+    echo "║ Total replacements: $(printf "%3d" $total_replacements)                                                           ║"
+    echo "╚════════════════════════════════════════════════════════════════════════════════════════╝"
     
-    if [[ $files_would_change -gt 0 ]]; then
-        echo ""
-        echo "Files that would be modified:"
-        
-        # Get unique list of files that would change
-        local -a changed_files=()
-        for change in "${DRY_RUN_CHANGES[@]}"; do
-            IFS=':' read -r change_file _ _ _ <<< "$change"
-            
-            # Check if file is already in the list
-            local already_listed=false
-            for listed_file in "${changed_files[@]}"; do
-                if [[ "$listed_file" = "$change_file" ]]; then
-                    already_listed=true
-                    break
-                fi
-            done
-            
-            if [[ "$already_listed" = false ]]; then
-                changed_files+=("$change_file")
-            fi
-        done
-        
-        # Display changes for each file
-        for file in "${changed_files[@]}"; do
-            display_file_changes "$file"
-        done
-    fi
+    # Display detailed changes (respects quiet mode)
+    display_detailed_changes
     
     echo ""
-    echo "========================================"
-    
     if [[ $files_would_change -gt 0 ]]; then
-        echo "To apply these changes, run the same command without --dry-run"
+        echo "╔════════════════════════════════════════════════════════════════════════════════════════╗"
+        echo "║                                  NEXT STEPS                                            ║"
+        echo "╠════════════════════════════════════════════════════════════════════════════════════════╣"
+        echo "║ To apply these changes, run the same command without --dry-run                         ║"
         if [[ "$BACKUP_ENABLED" = true ]]; then
-            echo "A backup will be created automatically before making changes"
+            echo "║ A backup will be created automatically before making changes                       ║"
+        else
+            echo "║ WARNING: No backup will be created (--no-backup is enabled)                       ║"
         fi
+        echo "║                                                                                        ║"
+        echo "║ Example:                                                                               ║"
+        echo "║   $(printf "%-78s" "${0##*/} ${MAPPING_FILE:-mapping.txt}")║"
+        echo "╚════════════════════════════════════════════════════════════════════════════════════════╝"
     else
-        echo "No changes would be made with the current configuration"
+        echo "╔════════════════════════════════════════════════════════════════════════════════════════╗"
+        echo "║                                    RESULT                                              ║"
+        echo "╠════════════════════════════════════════════════════════════════════════════════════════╣"
+        echo "║ No changes would be made with the current configuration                                ║"
+        echo "║                                                                                        ║"
+        echo "║ This could mean:                                                                       ║"
+        echo "║ • All files are already up to date                                                    ║"
+        echo "║ • File selection filters excluded all relevant files                                  ║"
+        echo "║ • The mapping file contains no applicable transformations                             ║"
+        echo "╚════════════════════════════════════════════════════════════════════════════════════════╝"
     fi
-    
-    echo "========================================"
 }
 
 # Reset dry-run statistics for new run
@@ -221,12 +221,24 @@ simulate_mapping_file() {
     # Reset statistics
     reset_dry_run_stats
     
+    # Count total mapping lines for progress tracking
+    local total_mappings=0
+    while IFS= read -r line; do
+        if [[ -n "${line//[[:space:]]/}" ]] && [[ ! "$line" =~ ^[[:space:]]*# ]]; then
+            ((total_mappings++))
+        fi
+    done < "$mapping_file"
+    
+    local current_mapping=0
+    
     # Process each mapping line
     while IFS= read -r line; do
         # Skip empty lines or comments
         if [[ -z "${line//[[:space:]]/}" ]] || [[ "$line" =~ ^[[:space:]]*# ]]; then
             continue
         fi
+        
+        ((current_mapping++))
         
         # Parse old and new class
         local old_class=$(echo "$line" | awk '{print $1}')
@@ -240,7 +252,12 @@ simulate_mapping_file() {
         # Trim trailing spaces from new_class
         new_class=$(echo "$new_class" | sed 's/[[:space:]]*$//')
         
-        log_debug "Processing mapping: '$old_class' -> '$new_class'"
+        log_debug "Processing mapping ($current_mapping/$total_mappings): '$old_class' -> '$new_class'"
+        
+        # Show progress for long operations
+        if [[ $total_mappings -gt 10 ]]; then
+            display_progress "$current_mapping" "$total_mappings" "Processing: $old_class"
+        fi
         
         # Process each file
         for file in "${files_to_process[@]}"; do
@@ -269,10 +286,39 @@ simulate_mapping_file() {
 # Display dry-run header
 display_dry_run_header() {
     echo ""
-    echo "========================================"
-    echo "DRY RUN MODE - NO FILES WILL BE MODIFIED"
-    echo "========================================"
+    echo "╔════════════════════════════════════════════════════════════════════════════════════════╗"
+    echo "║                           DRY RUN MODE - NO FILES WILL BE MODIFIED                    ║"
+    echo "╚════════════════════════════════════════════════════════════════════════════════════════╝"
     echo ""
+}
+
+# Display progress indicator for file processing
+display_progress() {
+    local current="$1"
+    local total="$2"
+    local file="$3"
+    
+    if [[ "$QUIET" != true ]]; then
+        local percentage=$((current * 100 / total))
+        local bar_length=40
+        local filled_length=$((percentage * bar_length / 100))
+        
+        # Create progress bar
+        local bar=""
+        for ((i=0; i<filled_length; i++)); do
+            bar+="█"
+        done
+        for ((i=filled_length; i<bar_length; i++)); do
+            bar+="░"
+        done
+        
+        printf "\rScanning files: [%s] %3d%% (%d/%d) %s" "$bar" "$percentage" "$current" "$total" "$(basename "$file")"
+        
+        # Clear line if this is the last file
+        if [[ $current -eq $total ]]; then
+            printf "\rScanning files: [%s] %3d%% (%d/%d) Complete!%20s\n" "$bar" "$percentage" "$current" "$total" ""
+        fi
+    fi
 }
 
 # Main dry-run execution function
@@ -282,6 +328,9 @@ execute_dry_run() {
     
     # Display header
     display_dry_run_header
+    
+    # Display verbose information if requested
+    display_verbose_info
     
     # Validate mapping file
     validate_file "$mapping_file" "mapping file"
@@ -303,6 +352,24 @@ is_dry_run() {
     [[ "$DRY_RUN" = true ]]
 }
 
+# Display verbose dry-run information
+display_verbose_info() {
+    if [[ "$VERBOSE" = true ]]; then
+        echo ""
+        echo "╔════════════════════════════════════════════════════════════════════════════════════════╗"
+        echo "║                                 VERBOSE INFORMATION                                    ║"
+        echo "╠════════════════════════════════════════════════════════════════════════════════════════╣"
+        echo "║ Mapping file: $(printf "%-67s" "${MAPPING_FILE:-N/A}")║"
+        echo "║ Backup enabled: $(printf "%-65s" "${BACKUP_ENABLED:-false}")║"
+        echo "║ Include patterns: $(printf "%-63s" "${INCLUDE_PATTERNS[*]:-none}")║"
+        echo "║ Exclude patterns: $(printf "%-63s" "${EXCLUDE_PATTERNS[*]:-none}")║"
+        echo "║ Target directories: $(printf "%-61s" "${TARGET_DIRS[*]:-default}")║"
+        echo "║ Specific files: $(printf "%-65s" "${SPECIFIC_FILES[*]:-none}")║"
+        echo "╚════════════════════════════════════════════════════════════════════════════════════════╝"
+        echo ""
+    fi
+}
+
 # Get dry-run statistics
 get_dry_run_stats() {
     local stat_name="$1"
@@ -312,4 +379,49 @@ get_dry_run_stats() {
         "files_scanned") echo "$DRY_RUN_STATS_FILES_SCANNED" ;;
         *) echo "0" ;;
     esac
+}
+
+# Display quiet mode summary (minimal output)
+display_quiet_summary() {
+    if [[ "$QUIET" = true ]]; then
+        echo "DRY RUN: $DRY_RUN_STATS_FILES_WOULD_CHANGE files would be modified, $DRY_RUN_STATS_TOTAL_REPLACEMENTS replacements"
+        return 0
+    fi
+    return 1
+}
+
+# Display detailed change information (respects quiet mode)
+display_detailed_changes() {
+    if [[ "$QUIET" = true ]]; then
+        return 0
+    fi
+    
+    if [[ $DRY_RUN_STATS_FILES_WOULD_CHANGE -gt 0 ]]; then
+        echo ""
+        echo "Files that would be modified:"
+        
+        # Get unique list of files that would change
+        local -a changed_files=()
+        for change in "${DRY_RUN_CHANGES[@]}"; do
+            IFS=$'\t' read -r change_file _ _ _ <<< "$change"
+            
+            # Check if file is already in the list
+            local already_listed=false
+            for listed_file in "${changed_files[@]}"; do
+                if [[ "$listed_file" = "$change_file" ]]; then
+                    already_listed=true
+                    break
+                fi
+            done
+            
+            if [[ "$already_listed" = false ]]; then
+                changed_files+=("$change_file")
+            fi
+        done
+        
+        # Display changes for each file
+        for file in "${changed_files[@]}"; do
+            display_file_changes "$file"
+        done
+    fi
 }

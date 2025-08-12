@@ -7,7 +7,7 @@
   - Create shared constants and configuration variables
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.2, 6.3_
 
-- [-] 2. Implement backup management system
+- [x] 2. Implement backup management system
 
   - [x] 2.1 Create backup directory management functions
 
@@ -23,37 +23,37 @@
     - Implement file restoration from backup with checksum validation
     - _Requirements: 1.1, 1.5, 4.1, 4.5_
 
-  - [-] 2.3 Add backup error handling and validation
+  - [x] 2.3 Add backup error handling and validation
     - Implement disk space checking before backup creation
     - Add permission validation for backup operations
     - Create backup integrity verification functions
     - _Requirements: 1.3, 4.6_
 
-- [ ] 3. Create file selection and filtering system
+- [x] 3. Create file selection and filtering system
 
-  - [ ] 3.1 Implement glob pattern matching functions
+  - [x] 3.1 Implement glob pattern matching functions
 
     - Write functions to match files against include/exclude patterns
     - Create pattern validation and normalization logic
     - Implement multiple pattern support with precedence rules
     - _Requirements: 3.1, 3.2, 3.5_
 
-  - [ ] 3.2 Build file list generation with filtering
+  - [x] 3.2 Build file list generation with filtering
     - Create functions to build filtered file lists from directories
     - Implement specific file list processing
     - Add directory-based filtering support
     - _Requirements: 3.3, 3.4, 3.6_
 
-- [ ] 4. Develop dry-run simulation engine
+- [x] 4. Develop dry-run simulation engine
 
-  - [ ] 4.1 Create change simulation functions
+  - [x] 4.1 Create change simulation functions
 
     - Write functions to simulate regex replacements without modifying files
     - Implement diff generation for before/after content
     - Create change tracking and summary generation
     - _Requirements: 2.1, 2.2, 2.3_
 
-  - [ ] 4.2 Build dry-run output formatting
+  - [x] 4.2 Build dry-run output formatting
     - Implement formatted diff display with line numbers
     - Create summary statistics for proposed changes
     - Add instructional output for running actual upgrades

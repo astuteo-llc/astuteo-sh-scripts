@@ -41,9 +41,15 @@ backup_file() {
     local source_file="$1"
     local backup_dir="$2"
     
-    # Validate source file
+    # Validate source file exists
     if [[ ! -f "$source_file" ]]; then
         log_warn "Source file does not exist, skipping backup: $source_file"
+        return 1
+    fi
+    
+    # Validate source file is readable
+    if [[ ! -r "$source_file" ]]; then
+        log_error "Source file is not readable: $source_file"
         return 1
     fi
     
@@ -54,15 +60,27 @@ backup_file() {
     
     log_debug "Backing up file: $source_file -> $backup_file_path"
     
+    # Validate backup directory is writable
+    if [[ ! -w "$backup_dir" ]]; then
+        log_error "Backup directory is not writable: $backup_dir"
+        return 1
+    fi
+    
     # Create backup subdirectory if needed
     if ! mkdir -p "$backup_file_dir"; then
-        log_error "Failed to create backup subdirectory: $backup_file_dir"
+        log_error "Failed to create backup subdirectory (permission denied): $backup_file_dir"
         return 1
     fi
     
     # Copy file to backup location
     if ! cp "$source_file" "$backup_file_path"; then
-        log_error "Failed to backup file: $source_file"
+        log_error "Failed to backup file (permission or I/O error): $source_file"
+        return 1
+    fi
+    
+    # Verify backup file was created successfully
+    if [[ ! -f "$backup_file_path" ]]; then
+        log_error "Backup file was not created: $backup_file_path"
         return 1
     fi
     
@@ -296,6 +314,94 @@ restore_from_backup() {
     
     if [[ $failed_count -gt 0 ]]; then
         exit $EXIT_BACKUP_FAILED
+    fi
+    
+    return 0
+}
+
+# Verify backup integrity
+verify_backup_integrity() {
+    local timestamp="$1"
+    local backup_root="${BACKUP_DIR:-$DEFAULT_BACKUP_DIR}"
+    local backup_dir="$backup_root/$timestamp"
+    local metadata_file="$backup_dir/$BACKUP_METADATA_FILE"
+    
+    log_info "Verifying backup integrity: $timestamp"
+    
+    # Validate backup exists
+    if [[ ! -d "$backup_dir" ]]; then
+        log_error "Backup directory not found: $backup_dir"
+        return 1
+    fi
+    
+    if [[ ! -f "$metadata_file" ]]; then
+        log_error "Backup metadata not found: $metadata_file"
+        return 1
+    fi
+    
+    # Parse metadata to get file list with checksums
+    local verified_count=0
+    local failed_count=0
+    local total_files=0
+    
+    while IFS= read -r line; do
+        if [[ "$line" =~ \"original_path\":[[:space:]]*\"([^\"]+)\" ]]; then
+            local original_path="${BASH_REMATCH[1]}"
+            local relative_path="${original_path#./}"
+            local backup_file_path="$backup_dir/$relative_path"
+            local expected_checksum=""
+            local expected_size=""
+            
+            ((total_files++))
+            
+            # Read the next few lines to get checksum and size
+            local found_file=true
+            while IFS= read -r next_line; do
+                if [[ "$next_line" =~ \"checksum\":[[:space:]]*\"([^\"]+)\" ]]; then
+                    expected_checksum="${BASH_REMATCH[1]}"
+                elif [[ "$next_line" =~ \"size\":[[:space:]]*([0-9]+) ]]; then
+                    expected_size="${BASH_REMATCH[1]}"
+                elif [[ "$next_line" =~ ^\s*\} ]]; then
+                    break
+                fi
+            done
+            
+            # Verify backup file exists
+            if [[ ! -f "$backup_file_path" ]]; then
+                log_error "Backup file missing: $backup_file_path"
+                ((failed_count++))
+                continue
+            fi
+            
+            # Verify file size
+            if [[ -n "$expected_size" ]]; then
+                local actual_size=$(get_file_size "$backup_file_path")
+                if [[ "$actual_size" != "$expected_size" ]]; then
+                    log_error "Size mismatch for $backup_file_path: expected $expected_size, got $actual_size"
+                    ((failed_count++))
+                    continue
+                fi
+            fi
+            
+            # Verify checksum
+            if [[ -n "$expected_checksum" && "$expected_checksum" != "unavailable" ]]; then
+                local actual_checksum=$(calculate_checksum "$backup_file_path")
+                if [[ "$actual_checksum" != "$expected_checksum" ]]; then
+                    log_error "Checksum mismatch for $backup_file_path: expected $expected_checksum, got $actual_checksum"
+                    ((failed_count++))
+                    continue
+                fi
+            fi
+            
+            log_debug "Verified: $backup_file_path"
+            ((verified_count++))
+        fi
+    done < "$metadata_file"
+    
+    log_info "Backup integrity verification complete: $verified_count/$total_files files verified, $failed_count failed"
+    
+    if [[ $failed_count -gt 0 ]]; then
+        return 1
     fi
     
     return 0
