@@ -7,6 +7,12 @@
 # CONSTANTS AND CONFIGURATION
 # =============================================================================
 
+# Prevent multiple sourcing
+if [[ -n "${TAILWIND_COMMON_LOADED:-}" ]]; then
+    return 0
+fi
+TAILWIND_COMMON_LOADED=1
+
 # Version information
 readonly TAILWIND_HELPER_VERSION="2.0.0"
 
@@ -35,6 +41,7 @@ readonly EXIT_FILE_NOT_FOUND=2
 readonly EXIT_PERMISSION_ERROR=3
 readonly EXIT_BACKUP_FAILED=4
 readonly EXIT_NO_FILES_FOUND=5
+readonly EXIT_WARNINGS_FOUND=6
 
 # =============================================================================
 # GLOBAL VARIABLES
@@ -122,12 +129,12 @@ log_message() {
                 ;;
             "INFO")
                 if [ "$QUIET" != true ]; then
-                    echo "$message"
+                    echo "$message" >&2
                 fi
                 ;;
             "DEBUG")
                 if [ "$VERBOSE" = true ]; then
-                    echo "DEBUG: $message"
+                    echo "DEBUG: $message" >&2
                 fi
                 ;;
         esac

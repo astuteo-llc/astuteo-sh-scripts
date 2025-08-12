@@ -1,8 +1,0 @@
-=== Tailwind Helper Log - Tue Aug 12 07:24:26 CDT 2025 ===
-Script: test
-Version: 2.0.0
-Project root: /Volumes/Projects/astuteo-llc/astuteo-sh-scripts
-Log level: INFO
-
-[2025-08-12 07:24:26] [INFO] Initializing Tailwind Helper v2.0.0
-[2025-08-12 07:24:26] [ERROR] Unbalanced brackets in pattern: [unclosed

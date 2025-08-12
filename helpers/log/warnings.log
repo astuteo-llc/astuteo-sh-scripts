@@ -1,0 +1,15 @@
+=== Tailwind Helper Log - Tue Aug 12 11:49:41 CDT 2025 ===
+Script: warnings
+Version: 2.0.0
+Project root: /Volumes/Projects/astuteo-llc/astuteo-sh-scripts
+Log level: INFO
+
+[2025-08-12 11:49:41] [INFO] Initializing Tailwind Helper v2.0.0
+[2025-08-12 11:49:41] [INFO] Starting Tailwind CSS warning scanner
+[2025-08-12 11:49:41] [INFO] Using rules file: /Volumes/Projects/astuteo-llc/astuteo-sh-scripts/tailwind/v2-to-v3.warn.txt
+[2025-08-12 11:49:41] [INFO] Files to scan: 2
+[2025-08-12 11:49:41] [INFO] DRY RUN MODE: Scanning for warnings without creating log files
+[2025-08-12 11:49:41] [INFO] Processed 23 warning rules
+[2025-08-12 11:49:41] [INFO] Warning scan completed
+[2025-08-12 11:49:41] [INFO] Total warnings: 0 in 0 files
+[2025-08-12 11:49:41] [INFO] Patterns matched: 0

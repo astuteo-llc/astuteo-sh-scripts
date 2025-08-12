@@ -1,0 +1,48 @@
+=== Tailwind Helper Log - Tue Aug 12 11:38:39 CDT 2025 ===
+Script: upgrade
+Version: 2.0.0
+Project root: /Volumes/Projects/astuteo-llc/astuteo-sh-scripts
+Log level: INFO
+
+[2025-08-12 11:38:39] [INFO] Initializing Tailwind Helper v2.0.0
+[2025-08-12 11:38:39] [INFO] Starting Tailwind CSS upgrade script
+[2025-08-12 11:38:39] [DEBUG] Parsed arguments:
+[2025-08-12 11:38:39] [DEBUG]   Mapping file: test-mapping.txt
+[2025-08-12 11:38:39] [DEBUG]   Backup enabled: true
+[2025-08-12 11:38:39] [DEBUG]   Backup directory: ./helpers/backups
+[2025-08-12 11:38:39] [DEBUG]   Dry run: true
+[2025-08-12 11:38:39] [DEBUG]   Verbose: true
+[2025-08-12 11:38:39] [DEBUG]   Quiet: false
+[2025-08-12 11:38:39] [DEBUG]   Non-interactive: false
+[2025-08-12 11:38:39] [DEBUG]   Include patterns: *.html
+[2025-08-12 11:38:39] [DEBUG]   Exclude patterns: ./templates/*
+[2025-08-12 11:38:39] [DEBUG]   Specific files: none
+[2025-08-12 11:38:39] [DEBUG]   Target directories: none
+[2025-08-12 11:38:39] [DEBUG] Building file list with selection criteria
+[2025-08-12 11:38:39] [DEBUG] Pattern validated: *.html
+[2025-08-12 11:38:39] [DEBUG] Pattern validated: ./templates/*
+[2025-08-12 11:38:39] [DEBUG] Using default directories
+[2025-08-12 11:38:39] [DEBUG] Building default file list
+[2025-08-12 11:38:39] [DEBUG] Building file list from ./src for types: css sass scss pcss
+[2025-08-12 11:38:39] [DEBUG] Found css file: ./src/styles.css
+[2025-08-12 11:38:39] [DEBUG] Building file list from ./templates (all files)
+[2025-08-12 11:38:39] [DEBUG] Found template file: ./templates/index.html
+[2025-08-12 11:38:39] [DEBUG] Building config file list
+[2025-08-12 11:38:39] [DEBUG] Initial file count: 2
+[2025-08-12 11:38:39] [DEBUG] Applying include filters: *.html
+[2025-08-12 11:38:39] [DEBUG] Matching file './src/styles.css' against pattern '*.html' (regex: '[^/]*\.html$')
+[2025-08-12 11:38:39] [DEBUG] File './src/styles.css' does not match pattern '*.html'
+[2025-08-12 11:38:39] [DEBUG] File excluded by include filter: ./src/styles.css
+[2025-08-12 11:38:39] [DEBUG] Matching file './templates/index.html' against pattern '*.html' (regex: '[^/]*\.html$')
+[2025-08-12 11:38:39] [DEBUG] File './templates/index.html' matches pattern '*.html'
+[2025-08-12 11:38:39] [DEBUG] File included: ./templates/index.html
+[2025-08-12 11:38:39] [DEBUG] After include filters: 1
+[2025-08-12 11:38:39] [DEBUG] Applying exclude filters: ./templates/*
+[2025-08-12 11:38:39] [DEBUG] Matching file './templates/index.html' against pattern './templates/*' (regex: '^\./templates/[^/]*')
+[2025-08-12 11:38:39] [DEBUG] File './templates/index.html' matches pattern './templates/*'
+[2025-08-12 11:38:39] [DEBUG] File excluded: ./templates/index.html
+[2025-08-12 11:38:39] [DEBUG] Final file count: 0
+[2025-08-12 11:38:39] [WARN] No files match the selection criteria
+[2025-08-12 11:38:39] [WARN] Include patterns: *.html
+[2025-08-12 11:38:39] [WARN] Exclude patterns: ./templates/*
+[2025-08-12 11:38:39] [ERROR] No files found to process

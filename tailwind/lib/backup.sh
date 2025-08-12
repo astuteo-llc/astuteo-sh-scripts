@@ -3,9 +3,11 @@
 # Backup management functions for Tailwind upgrade scripts
 # Handles creation, organization, and restoration of file backups
 
-# Source common utilities
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/common.sh"
+# Source common utilities (only if not already loaded)
+if [[ -z "${TAILWIND_COMMON_LOADED:-}" ]]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    source "$SCRIPT_DIR/common.sh"
+fi
 
 # =============================================================================
 # BACKUP MANAGEMENT FUNCTIONS
@@ -98,7 +100,7 @@ generate_backup_metadata() {
     local timestamp="$(basename "$backup_dir")"
     local created_at="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
     local project_root="$(pwd)"
-    local total_files=${#backed_up_files[@]}
+    local total_files=${#backed_up_files[@]:-0}
     local total_size=0
     
     log_debug "Generating backup metadata: $metadata_file"
@@ -113,7 +115,7 @@ generate_backup_metadata() {
     
     # Add file entries
     local first=true
-    for file in "${backed_up_files[@]}"; do
+    for file in "${backed_up_files[@]:-}"; do
         if [[ -f "$file" ]]; then
             local relative_path="${file#./}"
             local backup_path="$relative_path"
@@ -486,7 +488,11 @@ create_backup_for_files() {
         fi
     done
     
-    local available_space=$(check_disk_space "${BACKUP_DIR:-$DEFAULT_BACKUP_DIR}")
+    # Ensure backup directory exists before checking disk space
+    local backup_root="${BACKUP_DIR:-$DEFAULT_BACKUP_DIR}"
+    validate_directory "$backup_root" "backup root directory" true
+    
+    local available_space=$(check_disk_space "$backup_root")
     local required_space=$((total_size * 2))  # Add some buffer
     
     if [[ $available_space -lt $required_space ]]; then
@@ -507,7 +513,7 @@ create_backup_for_files() {
     
     # Generate metadata
     local command_line="$0 $*"
-    generate_backup_metadata "$backup_dir" "$command_line" "${backed_up_files[@]}"
+    generate_backup_metadata "$backup_dir" "$command_line" "${backed_up_files[@]:-}"
     
     log_info "Backup created successfully: $(basename "$backup_dir")"
     log_info "Backup location: $backup_dir"

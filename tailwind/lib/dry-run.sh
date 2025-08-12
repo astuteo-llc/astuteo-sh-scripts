@@ -3,9 +3,11 @@
 # Dry-run simulation functions for Tailwind upgrade scripts
 # Handles change simulation and preview without modifying files
 
-# Source common utilities
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/common.sh"
+# Source common utilities (only if not already loaded)
+if [[ -z "${TAILWIND_COMMON_LOADED:-}" ]]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    source "$SCRIPT_DIR/common.sh"
+fi
 
 # =============================================================================
 # DRY-RUN SIMULATION FUNCTIONS
@@ -226,8 +228,11 @@ simulate_mapping_file() {
     while IFS= read -r line; do
         if [[ -n "${line//[[:space:]]/}" ]] && [[ ! "$line" =~ ^[[:space:]]*# ]]; then
             ((total_mappings++))
+            log_debug "Found mapping line: '$line'"
         fi
     done < "$mapping_file"
+    
+    log_debug "Total mappings found: $total_mappings"
     
     local current_mapping=0
     
@@ -336,7 +341,7 @@ execute_dry_run() {
     validate_file "$mapping_file" "mapping file"
     
     # Run simulation
-    simulate_mapping_file "$mapping_file" "${files_to_process[@]}"
+    simulate_mapping_file "$mapping_file" "${files_to_process[@]:-}"
     
     # Display results
     generate_dry_run_summary
@@ -407,7 +412,7 @@ display_detailed_changes() {
             
             # Check if file is already in the list
             local already_listed=false
-            for listed_file in "${changed_files[@]}"; do
+            for listed_file in "${changed_files[@]:-}"; do
                 if [[ "$listed_file" = "$change_file" ]]; then
                     already_listed=true
                     break
@@ -420,7 +425,7 @@ display_detailed_changes() {
         done
         
         # Display changes for each file
-        for file in "${changed_files[@]}"; do
+        for file in "${changed_files[@]:-}"; do
             display_file_changes "$file"
         done
     fi

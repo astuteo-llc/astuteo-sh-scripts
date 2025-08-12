@@ -59,53 +59,53 @@
     - Add instructional output for running actual upgrades
     - _Requirements: 2.2, 2.3, 2.5_
 
-- [ ] 5. Enhance existing upgrade script
+- [x] 5. Enhance existing upgrade script
 
-  - [ ] 5.1 Add command-line argument parsing
+  - [x] 5.1 Add command-line argument parsing
 
     - Implement argument parsing for all new options (backup, dry-run, file selection)
     - Add help text and usage information
     - Create backward compatibility layer for existing syntax
     - _Requirements: 1.4, 2.4, 3.1, 3.2, 3.3, 3.4, 5.3, 5.4, 6.4_
 
-  - [ ] 5.2 Integrate backup functionality into upgrade workflow
+  - [x] 5.2 Integrate backup functionality into upgrade workflow
 
     - Modify upgrade script to create backups before processing
     - Add backup location logging and user feedback
     - Implement backup skip option handling
     - _Requirements: 1.1, 1.2, 1.4, 1.5_
 
-  - [ ] 5.3 Integrate dry-run mode into upgrade workflow
+  - [x] 5.3 Integrate dry-run mode into upgrade workflow
 
     - Add dry-run mode that simulates all changes without modification
     - Implement change preview with file-by-file breakdown
     - Add summary output and next-steps instructions
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
 
-  - [ ] 5.4 Integrate file selection into upgrade workflow
+  - [x] 5.4 Integrate file selection into upgrade workflow
     - Add file filtering based on include/exclude patterns
     - Implement specific file and directory processing
     - Add validation and error handling for selection criteria
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
-- [ ] 6. Enhance warning scanner script
+- [x] 6. Enhance warning scanner script
 
-  - [ ] 6.1 Add new command-line options to warning script
+  - [x] 6.1 Add new command-line options to warning script
 
     - Implement same argument parsing as upgrade script
     - Add dry-run mode for warning preview
     - Integrate file selection options
     - _Requirements: 2.4, 3.1, 3.2, 3.3, 3.4, 5.3, 5.4_
 
-  - [ ] 6.2 Enhance warning output with new formatting
+  - [x] 6.2 Enhance warning output with new formatting
     - Improve warning display with better formatting
     - Add summary statistics for warnings found
     - Implement verbose and quiet modes
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-- [ ] 7. Enhance v3 enhancement script
+- [-] 7. Enhance v3 enhancement script
 
-  - [ ] 7.1 Add workflow improvements to enhancement script
+  - [-] 7.1 Add workflow improvements to enhancement script
 
     - Integrate backup functionality into enhancement workflow
     - Add dry-run mode for enhancement preview

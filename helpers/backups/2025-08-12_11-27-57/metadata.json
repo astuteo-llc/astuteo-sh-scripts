@@ -1,0 +1,16 @@
+{
+  "timestamp": "2025-08-12_11-27-57",
+  "created_at": "2025-08-12T16:27:57Z",
+  "command": "./tailwind/upgrade-enhanced.sh ./src/styles.css",
+  "project_root": "/Volumes/Projects/astuteo-llc/astuteo-sh-scripts",
+  "files_backed_up": [
+    {
+      "original_path": "./src/styles.css",
+      "backup_path": "src/styles.css",
+      "size": 101,
+      "checksum": "d57a15c95cdac2ace2dfe60e4de9d2a8d89756895db80b890ad1faef233ccbb3"
+    }
+  ],
+  "total_files": 1,
+  "total_size": 101
+}

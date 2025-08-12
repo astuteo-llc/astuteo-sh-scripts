@@ -3,9 +3,11 @@
 # File selection and filtering functions for Tailwind upgrade scripts
 # Handles glob pattern matching and file list generation
 
-# Source common utilities
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/common.sh"
+# Source common utilities (only if not already loaded)
+if [[ -z "${TAILWIND_COMMON_LOADED:-}" ]]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    source "$SCRIPT_DIR/common.sh"
+fi
 
 # =============================================================================
 # PATTERN MATCHING FUNCTIONS
@@ -113,7 +115,7 @@ build_src_file_list() {
         done < <(find "$src_dir" -type f -name "*.$type" -print0 2>/dev/null || true)
     done
     
-    printf '%s\n' "${files[@]}"
+    printf '%s\n' "${files[@]:-}"
 }
 
 # Build file list from templates directory (all files)
@@ -135,7 +137,7 @@ build_templates_file_list() {
         fi
     done < <(find "$templates_dir" -type f -print0 2>/dev/null || true)
     
-    printf '%s\n' "${files[@]}"
+    printf '%s\n' "${files[@]:-}"
 }
 
 # Build config file list
@@ -152,7 +154,7 @@ build_config_file_list() {
         fi
     done
     
-    printf '%s\n' "${found_files[@]}"
+    printf '%s\n' "${found_files[@]:-}"
 }
 
 # Build complete file list from default directories
@@ -176,7 +178,7 @@ build_default_file_list() {
         [[ -n "$file" ]] && all_files+=("$file")
     done < <(build_config_file_list)
     
-    printf '%s\n' "${all_files[@]}"
+    printf '%s\n' "${all_files[@]:-}"
 }
 
 # Build file list from specific directories
@@ -199,7 +201,7 @@ build_directory_file_list() {
         fi
     done
     
-    printf '%s\n' "${all_files[@]}"
+    printf '%s\n' "${all_files[@]:-}"
 }
 
 # =============================================================================
@@ -211,16 +213,16 @@ apply_include_filters() {
     local -a files=("$@")
     local -a filtered_files=()
     
-    if [[ ${#INCLUDE_PATTERNS[@]} -eq 0 ]]; then
+    if [[ ${#INCLUDE_PATTERNS[@]:-0} -eq 0 ]]; then
         # No include patterns, return all files
-        printf '%s\n' "${files[@]}"
+        printf '%s\n' "${files[@]:-}"
         return 0
     fi
     
     log_debug "Applying include filters: ${INCLUDE_PATTERNS[*]}"
     
     for file in "${files[@]}"; do
-        if matches_any_pattern "$file" "${INCLUDE_PATTERNS[@]}"; then
+        if matches_any_pattern "$file" "${INCLUDE_PATTERNS[@]:-}"; then
             filtered_files+=("$file")
             log_debug "File included: $file"
         else
@@ -228,7 +230,7 @@ apply_include_filters() {
         fi
     done
     
-    printf '%s\n' "${filtered_files[@]}"
+    printf '%s\n' "${filtered_files[@]:-}"
 }
 
 # Apply exclude patterns to file list
@@ -236,16 +238,16 @@ apply_exclude_filters() {
     local -a files=("$@")
     local -a filtered_files=()
     
-    if [[ ${#EXCLUDE_PATTERNS[@]} -eq 0 ]]; then
+    if [[ ${#EXCLUDE_PATTERNS[@]:-0} -eq 0 ]]; then
         # No exclude patterns, return all files
-        printf '%s\n' "${files[@]}"
+        printf '%s\n' "${files[@]:-}"
         return 0
     fi
     
     log_debug "Applying exclude filters: ${EXCLUDE_PATTERNS[*]}"
     
     for file in "${files[@]}"; do
-        if matches_any_pattern "$file" "${EXCLUDE_PATTERNS[@]}"; then
+        if matches_any_pattern "$file" "${EXCLUDE_PATTERNS[@]:-}"; then
             log_debug "File excluded: $file"
         else
             filtered_files+=("$file")
@@ -253,7 +255,7 @@ apply_exclude_filters() {
         fi
     done
     
-    printf '%s\n' "${filtered_files[@]}"
+    printf '%s\n' "${filtered_files[@]:-}"
 }
 
 # Validate specific files exist
@@ -272,7 +274,7 @@ validate_specific_files() {
         fi
     done
     
-    printf '%s\n' "${valid_files[@]}"
+    printf '%s\n' "${valid_files[@]:-}"
 }
 
 # =============================================================================
@@ -284,35 +286,35 @@ build_file_list() {
     local -a initial_files=()
     local -a final_files=()
     
-    log_info "Building file list with selection criteria"
+    log_debug "Building file list with selection criteria"
     
     # Validate patterns
-    for pattern in "${INCLUDE_PATTERNS[@]}"; do
-        if ! validate_pattern "$pattern"; then
+    for pattern in "${INCLUDE_PATTERNS[@]:-}"; do
+        if [[ -n "$pattern" ]] && ! validate_pattern "$pattern"; then
             exit $EXIT_INVALID_ARGS
         fi
     done
     
-    for pattern in "${EXCLUDE_PATTERNS[@]}"; do
-        if ! validate_pattern "$pattern"; then
+    for pattern in "${EXCLUDE_PATTERNS[@]:-}"; do
+        if [[ -n "$pattern" ]] && ! validate_pattern "$pattern"; then
             exit $EXIT_INVALID_ARGS
         fi
     done
     
     # Determine initial file set
-    if [[ ${#SPECIFIC_FILES[@]} -gt 0 ]]; then
+    if [[ ${#SPECIFIC_FILES[@]:-0} -gt 0 ]]; then
         # Use specific files
         log_debug "Using specific files: ${SPECIFIC_FILES[*]}"
         while IFS= read -r file; do
             [[ -n "$file" ]] && initial_files+=("$file")
-        done < <(validate_specific_files "${SPECIFIC_FILES[@]}")
+        done < <(validate_specific_files "${SPECIFIC_FILES[@]:-}")
         
-    elif [[ ${#TARGET_DIRS[@]} -gt 0 ]]; then
+    elif [[ ${#TARGET_DIRS[@]:-0} -gt 0 ]]; then
         # Use specific directories
         log_debug "Using specific directories: ${TARGET_DIRS[*]}"
         while IFS= read -r file; do
             [[ -n "$file" ]] && initial_files+=("$file")
-        done < <(build_directory_file_list "${TARGET_DIRS[@]}")
+        done < <(build_directory_file_list "${TARGET_DIRS[@]:-}")
         
     else
         # Use default directories
@@ -328,35 +330,35 @@ build_file_list() {
     local -a included_files=()
     while IFS= read -r file; do
         [[ -n "$file" ]] && included_files+=("$file")
-    done < <(apply_include_filters "${initial_files[@]}")
+    done < <(apply_include_filters "${initial_files[@]:-}")
     
     log_debug "After include filters: ${#included_files[@]}"
     
     # Apply exclude filters
     while IFS= read -r file; do
         [[ -n "$file" ]] && final_files+=("$file")
-    done < <(apply_exclude_filters "${included_files[@]}")
+    done < <(apply_exclude_filters "${included_files[@]:-}")
     
-    log_info "Final file count: ${#final_files[@]}"
+    log_debug "Final file count: ${#final_files[@]}"
     
     # Check if any files were found
     if [[ ${#final_files[@]} -eq 0 ]]; then
         log_warn "No files match the selection criteria"
-        if [[ ${#INCLUDE_PATTERNS[@]} -gt 0 ]]; then
+        if [[ ${#INCLUDE_PATTERNS[@]:-0} -gt 0 ]]; then
             log_warn "Include patterns: ${INCLUDE_PATTERNS[*]}"
         fi
-        if [[ ${#EXCLUDE_PATTERNS[@]} -gt 0 ]]; then
+        if [[ ${#EXCLUDE_PATTERNS[@]:-0} -gt 0 ]]; then
             log_warn "Exclude patterns: ${EXCLUDE_PATTERNS[*]}"
         fi
-        if [[ ${#SPECIFIC_FILES[@]} -gt 0 ]]; then
+        if [[ ${#SPECIFIC_FILES[@]:-0} -gt 0 ]]; then
             log_warn "Specific files: ${SPECIFIC_FILES[*]}"
         fi
-        if [[ ${#TARGET_DIRS[@]} -gt 0 ]]; then
+        if [[ ${#TARGET_DIRS[@]:-0} -gt 0 ]]; then
             log_warn "Target directories: ${TARGET_DIRS[*]}"
         fi
         exit $EXIT_NO_FILES_FOUND
     fi
     
     # Output final file list
-    printf '%s\n' "${final_files[@]}"
+    printf '%s\n' "${final_files[@]:-}"
 }

@@ -1,0 +1,2 @@
+# Test mapping file 2
+bg-black bg-gray-900

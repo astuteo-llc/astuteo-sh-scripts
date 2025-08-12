@@ -1,0 +1,7 @@
+.container {
+    @apply bg-black text-white;
+}
+
+.button {
+    @apply bg-blue-500 hover:bg-blue-700;
+}
