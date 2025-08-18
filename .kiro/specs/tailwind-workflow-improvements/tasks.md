@@ -105,14 +105,14 @@
 
 - [-] 7. Enhance v3 enhancement script
 
-  - [-] 7.1 Add workflow improvements to enhancement script
+  - [x] 7.1 Add workflow improvements to enhancement script
 
     - Integrate backup functionality into enhancement workflow
     - Add dry-run mode for enhancement preview
     - Implement file selection for targeted enhancements
     - _Requirements: 1.1, 1.2, 2.1, 2.2, 3.1, 3.2_
 
-  - [ ] 7.2 Improve enhancement logging and feedback
+  - [-] 7.2 Improve enhancement logging and feedback
     - Add detailed logging of enhancement operations
     - Implement progress indicators for enhancement processing
     - Add summary output for completed enhancements

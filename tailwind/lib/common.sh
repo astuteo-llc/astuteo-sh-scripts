@@ -43,6 +43,17 @@ readonly EXIT_BACKUP_FAILED=4
 readonly EXIT_NO_FILES_FOUND=5
 readonly EXIT_WARNINGS_FOUND=6
 
+# Color constants for output formatting
+readonly RED='\033[0;31m'
+readonly GREEN='\033[0;32m'
+readonly YELLOW='\033[0;33m'
+readonly BLUE='\033[0;34m'
+readonly PURPLE='\033[0;35m'
+readonly CYAN='\033[0;36m'
+readonly WHITE='\033[0;37m'
+readonly BOLD='\033[1m'
+readonly NC='\033[0m' # No Color
+
 # =============================================================================
 # GLOBAL VARIABLES
 # =============================================================================
@@ -492,6 +503,126 @@ confirm_action() {
 # =============================================================================
 # UTILITY FUNCTIONS
 # =============================================================================
+
+# Show progress indicator
+show_progress() {
+    local current="$1"
+    local total="$2"
+    local message="${3:-Processing}"
+    
+    # Don't show progress in quiet mode or if not a terminal
+    if [[ "$QUIET" = true ]] || [[ ! -t 1 ]]; then
+        return 0
+    fi
+    
+    local percentage=$((current * 100 / total))
+    local bar_length=20
+    local filled_length=$((percentage * bar_length / 100))
+    
+    # Build progress bar
+    local bar=""
+    for ((i=0; i<filled_length; i++)); do
+        bar+="█"
+    done
+    for ((i=filled_length; i<bar_length; i++)); do
+        bar+="░"
+    done
+    
+    # Print progress (carriage return to overwrite previous line)
+    printf "\r%s: [%s] %d%% (%d/%d)" "$message" "$bar" "$percentage" "$current" "$total"
+    
+    # Add newline if complete
+    if [[ $current -eq $total ]]; then
+        echo
+    fi
+}
+
+# Show content diff for dry-run mode
+show_content_diff() {
+    local file="$1"
+    local original_content="$2"
+    local modified_content="$3"
+    
+    log_info "  Changes in $file:"
+    
+    # Create temporary files for diff
+    local temp_original temp_modified
+    temp_original=$(mktemp)
+    temp_modified=$(mktemp)
+    
+    echo "$original_content" > "$temp_original"
+    echo "$modified_content" > "$temp_modified"
+    
+    # Show diff with line numbers
+    if command -v diff >/dev/null 2>&1; then
+        diff -u "$temp_original" "$temp_modified" | tail -n +3 | while IFS= read -r line; do
+            case "${line:0:1}" in
+                "+")
+                    log_info "    ${GREEN}${line}${NC}"
+                    ;;
+                "-")
+                    log_info "    ${RED}${line}${NC}"
+                    ;;
+                "@")
+                    log_info "    ${BLUE}${line}${NC}"
+                    ;;
+                *)
+                    log_info "    ${line}"
+                    ;;
+            esac
+        done
+    else
+        # Fallback if diff not available
+        log_info "    Original content differs from modified content"
+    fi
+    
+    # Clean up temporary files
+    rm -f "$temp_original" "$temp_modified"
+}
+
+# Check if file is binary
+is_binary_file() {
+    local file="$1"
+    
+    # Use file command if available
+    if command -v file >/dev/null 2>&1; then
+        file -b --mime-type "$file" | grep -q "^text/"
+        return $?
+    fi
+    
+    # Fallback: check for null bytes in first 1024 bytes
+    if head -c 1024 "$file" | grep -q $'\0'; then
+        return 0  # Is binary
+    else
+        return 1  # Is text
+    fi
+}
+
+# Log enhancement operation details
+log_enhancement_operation() {
+    local operation="$1"
+    local file="$2"
+    local module="${3:-}"
+    local details="${4:-}"
+    
+    local timestamp
+    timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    
+    local log_entry="[$timestamp] $operation: $file"
+    if [[ -n "$module" ]]; then
+        log_entry+=" (module: $module)"
+    fi
+    if [[ -n "$details" ]]; then
+        log_entry+=" - $details"
+    fi
+    
+    log_info "$log_entry"
+    
+    # Also write to enhancement-specific log if available
+    if [[ -n "${ENHANCEMENT_LOG_FILE:-}" ]]; then
+        echo "$log_entry" >> "$ENHANCEMENT_LOG_FILE"
+    fi
+}
 
 # Check if running on macOS (for sed compatibility)
 is_macos() {
